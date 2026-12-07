@@ -1,0 +1,10 @@
+html, body { margin: 0; padding: 0; background: #0d1226; height: 100%; overflow: hidden; }
+#wrap { position: relative; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+canvas { max-width: 100vw; max-height: 100vh; display: block; background: #1a2340; cursor: default; }
+#tip {
+  position: absolute; pointer-events: none; padding: 6px 12px;
+  background: rgba(20, 16, 38, 0.92); color: #ffe9b8;
+  border: 1px solid #c9a86a; border-radius: 8px;
+  font: 600 15px/1.3 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.03em; white-space: nowrap; transform: translate(-50%, -140%);
+}
