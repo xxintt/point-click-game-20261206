@@ -12,6 +12,18 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
+// The Last Light of Gull Rock — the game this entry hands in, in one place.
+// Maren, the lighthouse keeper, has one night to relight the lamp before the fishing
+// boats come home. The puzzle chain runs brass key -> old sea chest -> oil can ->
+// oil the lamp -> strike a match -> the beam sweeps the bay and the boats turn home.
+// The game itself is game/ (one canvas, drawn in code, no images or network); the
+// screenshots in screenshots/ are real renders of it, the first by name the cover.
+const GAME = {
+  title: 'The Last Light of Gull Rock',
+  scene: 'a striped lighthouse over a moonlit bay at dusk, with Maren, her cottage, and Pip the cat',
+  puzzle: ['brass key', 'sea chest', 'oil can', 'oil the lamp', 'strike a match', 'the beam sweeps the bay'],
+} as const;
+
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +33,31 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Before anything is copied: the two things the dossier is built from must be here.
+// game/index.html is the page a browser opens; screenshots/ holds the cover and the
+// judge's first look. A missing one would hand in an empty game, so fail loudly here
+// instead of letting buildDossier refuse further down.
+function checkEntry(): void {
+  if (!existsSync(join(here, 'game', 'index.html'))) {
+    console.error(`main.ts: ${GAME.title}: game/index.html is missing (the page a browser opens)`);
+    process.exit(1);
+  }
+  let shots = 0;
+  try {
+    shots = readdirSync(join(here, 'screenshots'), { withFileTypes: true }).filter(
+      (entry) => entry.isFile() && !entry.name.startsWith('.'),
+    ).length;
+  } catch {
+    shots = 0;
+  }
+  if (shots === 0) {
+    console.error(`main.ts: ${GAME.title}: screenshots/ holds no image (the first by name is the cover)`);
+    process.exit(1);
+  }
+}
+
+checkEntry();
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -39,9 +76,10 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  console.log(
+    `${GAME.title}: dossier.json written (${Buffer.byteLength(dossier).toLocaleString('en-US')} bytes) — ${GAME.puzzle.length} steps from a brass key to the light.`,
   );
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
